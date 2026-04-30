@@ -1,0 +1,100 @@
+server {
+    listen 80;
+    server_name localhost;
+    charset utf-8;
+
+    location /kkfileview/ {
+        proxy_pass http://${KK_ADDR}/;
+        rewrite ^/kkfileview/(.*) /$1 break;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ~* ^/(js|css|images|pic|fonts|pdfjs|static|pptx|excel|ckplayer|bootstrap)/? {
+        proxy_pass http://${KK_ADDR};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ~* \.html$ {
+        proxy_pass http://${KK_ADDR};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ~* \.(jpg|jpeg|png|gif|bmp|ico|svg|webp)$ {
+        proxy_pass http://${KK_ADDR};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ~* \.pdf$ {
+        proxy_pass http://${KK_ADDR};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /getCorsFile {
+        proxy_pass http://${KK_ADDR}/getCorsFile;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # --------------------------
+    # 普通预览接口（直接转发到 KK）
+    # --------------------------
+    location /onlinePreview {
+        proxy_pass http://${KK_ADDR}/onlinePreview;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # --------------------------
+    # 鉴权预览接口（带 ticket 验证）
+    # --------------------------
+    location /resView {
+        set_decode_base64 $data $arg_url;
+
+        set $path "";
+        set $ticket "";
+        if ($data ~ "^([^#]+)#tt=([^&]+)$") {
+            set $path $1;
+            set $ticket $2;
+        }
+
+        auth_request /auth-validate-ticket;
+
+        set $full_url "${FILE_DOMAIN}${path}";
+        set_encode_base64 $kk_url $full_url;
+
+        set $office_preview_type "";
+        if ($path ~ "\.pdf$") {
+            set $office_preview_type "&officePreviewType=pdf";
+        }
+
+        set $kk_preview_url "http://${KK_ADDR}/onlinePreview?url=$kk_url$office_preview_type";
+        proxy_pass $kk_preview_url;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # --------------------------
+    # 鉴权
+    # --------------------------
+    location /auth-validate-ticket {
+        internal;
+        # --------------------------
+        # 重点：把路径写在 rewrite 里
+        # --------------------------
+        rewrite ^/auth-validate-ticket$ /api/ticket/consumeTicket?ticket=$ticket break;
+
+        # --------------------------
+        # 重点：proxy_pass 只剩变量！无路径、无参数！
+        # --------------------------
+        proxy_pass http://${TICKET_API_HOST};
+
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}

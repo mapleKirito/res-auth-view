@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: avt
+  threads:
+    virtual:
+      enabled: true  # 虚拟线程
+  profiles:
+    active: local
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&useSSL=false
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      database: ${REDIS_DATABASE}
+      password: ${REDIS_PASSWORD}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 500         # 从200增加到500
+          max-idle: 100           # 最大空闲连接
+          min-idle: 20            # 最小空闲连接
+          max-wait: 1000ms        # 获取连接最大等待时间
+        shutdown-timeout: 100ms   # 关闭超时时间
+
+server:
+  port: ${SERVER_PORT:8080}
+  tomcat:
+    threads:
+      max: 800                    # 从400增加到800
+      min-spare: 100              # 最小空闲线程
+    max-connections: 10000        # 最大连接数
+    accept-count: 1000            # 等待队列长度
+    connection-timeout: 30000     # 连接超时时间
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+
+# Actuator配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: db,redis,diskSpace
+        liveness:
+          include: ping,diskSpace
+        startup:
+          include: ping,diskSpace
+  info:
+    env:
+      enabled: true
+# 日志配置优化（减少日志对性能的影响）
+logging:
+  level:
+    com.myzhouye.avt: INFO        # 业务日志级别
+    org.springframework: WARN      # 框架日志级别
+    org.hibernate: WARN           # 数据库日志级别
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"  # 简化日志格式

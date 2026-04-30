@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  nginx-preview:
+    image: registry.example.com/tools/nginx-preview:latest
+    container_name: nginx-preview-local
+    
+    # 端口映射
+    ports:
+      - "80:80"
+    
+    # 环境变量（根据实际需要调整）
+    environment:
+      # KK_ADDR: kkFileView服务地址，用于文件预览
+      # 格式: host:port
+      # 示例: 192.168.1.102:8012 或 kkfileview.example.com:8012
+      - KK_ADDR=192.168.1.102:8012
+      
+      # TICKET_API_HOST: 票据验证API地址，用于鉴权
+      # 格式: 完整的API路径，包含/api/ticket
+      # 示例: avt.example.com/api/ticket 或 localhost:8080/api/ticket
+      - TICKET_API_HOST=avt.example.com/api/ticket
+      
+      # FILE_DOMAIN: 文件存储域名，用于拼接文件完整URL
+      # 格式: 完整的域名路径，以/结尾
+      # 示例: https://cdn.example.com/files/
+      - FILE_DOMAIN=https://cdn.example.com/files/
+    
+    # 挂载主机时间，保证容器时间与主机一致
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    
+    # 重启策略
+    restart: unless-stopped
+    
+    # 网络配置
+    networks:
+      - nginx-preview-network
+    
+    # 日志配置
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  nginx-preview-network:
+    driver: bridge

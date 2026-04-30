@@ -1,0 +1,5 @@
+{
+  "source_url_prefix": "https://cdn.example.com/files/",
+  "preview_url_prefix": "http://view.example.com/resView?url=",
+  "ticket_api_url": "http://avt.example.com/api/ticket/generate"
+}
